@@ -1,0 +1,40 @@
+name: Build and Deploy Go HTML Explorer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout script repository
+        uses: actions/checkout@v4
+
+      - name: Fetch Go milestone tags and Go 1.4 C branch
+        run: |
+          git init /tmp/go
+          git -C /tmp/go remote add origin https://github.com/golang/go.git
+          git -C /tmp/go fetch --depth 1 origin \
+            refs/tags/go1.0.3:refs/tags/go1.0.3 \
+            refs/heads/release-branch.go1.4:refs/tags/release-branch.go1.4 \
+            refs/tags/go1.18:refs/tags/go1.18 \
+            refs/tags/go1.27.4:refs/tags/go1.27.4
+
+      - name: Generate Multi-Version Clickable HTML
+        run: |
+          python3 build_html.py /tmp/go /tmp/site
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: /tmp/site
+
+      - name: Deploy to GitHub Pages
+        uses: actions/deploy-pages@v4
